@@ -12,6 +12,7 @@
 #include <QVTKOpenGLStereoWidget.h>
 #include <vtkRenderWindowInteractor.h>
 #include <vtkInteractorStyleTrackballCamera.h>
+#include <vtkCellArray.h>
 
 ViewerWidget::ViewerWidget(QWidget* parent)
     : QWidget(parent)
@@ -31,6 +32,7 @@ void ViewerWidget::InitWidget()
 
     // Create QVTKOpenGLStereoWidget
     QVTKOpenGLStereoWidget* vtkWidget = new QVTKOpenGLStereoWidget(this);
+    vtkWidget->setFocusPolicy(Qt::StrongFocus);
     layout->addWidget(vtkWidget);
 
     // Create viewer (this creates renderer and render window)
@@ -40,11 +42,15 @@ void ViewerWidget::InitWidget()
     vtkWidget->setRenderWindow(viewer_->GetRenderWindow());
 
     // Get the interactor from the widget and set interaction style
-    vtkRenderWindowInteractor* interactor = vtkWidget->interactor();
-    if (interactor) {
+    interactor_ = vtkWidget->interactor();
+    if (interactor_) {
         vtkSmartPointer<vtkInteractorStyleTrackballCamera> style = vtkSmartPointer<vtkInteractorStyleTrackballCamera>::New();
-        interactor->SetInteractorStyle(style);
+        interactor_->SetInteractorStyle(style);
     }
+
+    // Initialize pickers
+    propPicker_ = vtkSmartPointer<vtkPropPicker>::New();
+    worldPicker_ = vtkSmartPointer<vtkWorldPointPicker>::New();
 }
 
 bool ViewerWidget::RenderCadEntity(const CadEntity& entity)
@@ -111,4 +117,88 @@ void ViewerWidget::SetWireframe(bool wireframe)
 vtkSmartPointer<vtkRenderer> ViewerWidget::GetRenderer() const
 {
     return viewer_->GetRenderer();
+}
+
+void ViewerWidget::mousePressEvent(QMouseEvent* event)
+{
+    // Ensure widget has focus
+    setFocus();
+    emit MousePressed(event);
+    QWidget::mousePressEvent(event);
+}
+
+void ViewerWidget::mouseMoveEvent(QMouseEvent* event)
+{
+    emit MouseMoved(event);
+    QWidget::mouseMoveEvent(event);
+}
+
+void ViewerWidget::mouseReleaseEvent(QMouseEvent* event)
+{
+    emit MouseReleased(event);
+    QWidget::mouseReleaseEvent(event);
+}
+
+vtkActor* ViewerWidget::PickActor(int x, int y)
+{
+    if (!viewer_ || !viewer_->GetRenderWindow()) {
+        return nullptr;
+    }
+
+    vtkRenderWindow* window = viewer_->GetRenderWindow();
+    if (!window) {
+        return nullptr;
+    }
+
+    // Convert Qt coordinates to VTK coordinates
+    // Qt: (0,0) is top-left, VTK: (0,0) is bottom-left
+    int height = this->height();
+    int vtkY = height - y;
+
+    propPicker_->Pick(x, vtkY, 0, viewer_->GetRenderer());
+    return propPicker_->GetActor();
+}
+
+bool ViewerWidget::GetWorldPosition(int x, int y, double worldPos[3])
+{
+    if (!viewer_ || !viewer_->GetRenderWindow()) {
+        return false;
+    }
+
+    vtkRenderWindow* window = viewer_->GetRenderWindow();
+    if (!window) {
+        return false;
+    }
+
+    // Convert Qt coordinates to VTK coordinates
+    int height = this->height();
+    int vtkY = height - y;
+
+    worldPicker_->Pick(x, vtkY, 0, viewer_->GetRenderer());
+    worldPicker_->GetPickPosition(worldPos);
+
+    return true;
+}
+
+void ViewerWidget::SetInteractorEnabled(bool enabled)
+{
+    if (interactor_) {
+        if (enabled) {
+            interactor_->Enable();
+        } else {
+            interactor_->Disable();
+        }
+    }
+}
+
+void ViewerWidget::UpdateActorTransform(const std::string& entityId, const Eigen::Matrix4d& transform)
+{
+    if (!viewer_) {
+        return;
+    }
+
+    vtkActor* actor = viewer_->GetActorById(entityId);
+    if (actor) {
+        viewer_->UpdateActorTransform(actor, transform);
+    }
 }

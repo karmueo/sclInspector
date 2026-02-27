@@ -1,6 +1,14 @@
 # app/services/CMakeLists.txt - Application services
 add_library(services
     src/ImportService.cpp
+    src/CommandManager.cpp
+    src/SelectionService.cpp
+    src/TransformService.cpp
+    src/InteractionStateMachine.cpp
+    src/CmdMoveEntity.cpp
+    src/AxisConstraintSolver.cpp
+    src/SnapCalculator.cpp
+    src/DragInteractionHandler.cpp
 )
 
 target_include_directories(services PUBLIC

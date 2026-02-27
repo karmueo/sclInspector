@@ -9,6 +9,8 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <unordered_map>
+#include <Eigen/Dense>
 
 #include <vtkSmartPointer.h>
 #include <vtkRenderer.h>
@@ -101,6 +103,20 @@ public:
      */
     int GetActorCount() const;
 
+    /**
+     * @brief Update actor transform by actor pointer
+     * @param actor Pointer to the actor
+     * @param transform 4x4 transform matrix
+     */
+    void UpdateActorTransform(vtkActor* actor, const Eigen::Matrix4d& transform);
+
+    /**
+     * @brief Get actor by entity ID
+     * @param entityId Entity ID string
+     * @return Pointer to actor, nullptr if not found
+     */
+    vtkActor* GetActorById(const std::string& entityId) const;
+
 private:
     /**
      * @brief Convert OCCT shape to VTK polydata
@@ -127,6 +143,7 @@ private:
     vtkSmartPointer<vtkRenderer> renderer_;
     vtkSmartPointer<vtkGenericOpenGLRenderWindow> renderWindow_;
     std::vector<vtkSmartPointer<vtkActor>> actors_;
+    std::unordered_map<std::string, vtkActor*> actorMap_;  ///< Map entity ID to actor
     bool wireframeMode_ = false;
 };
 

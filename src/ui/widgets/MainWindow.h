@@ -14,11 +14,18 @@
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QString>
+#include <QMouseEvent>
 #include <memory>
+#include <Eigen/Dense>
 
 // Forward declarations
 class ImportService;
 class ViewerWidget;
+class CommandManager;
+class SelectionService;
+class TransformService;
+class InteractionStateMachine;
+class DragInteractionHandler;
 
 /**
  * @class MainWindow
@@ -96,6 +103,65 @@ private slots:
      */
     void OnViewerError(const QString& errorMessage);
 
+    // Interaction slots
+    /**
+     * @brief Slot for toggling move mode
+     */
+    void onToggleMoveMode();
+
+    /**
+     * @brief Slot for axis constraint changed
+     * @param index Combo box index
+     */
+    void onAxisConstraintChanged(int index);
+
+    /**
+     * @brief Slot for snap toggled
+     * @param checked Snap enabled
+     */
+    void onSnapToggled(bool checked);
+
+    /**
+     * @brief Slot for snap step changed
+     * @param value Snap step value
+     */
+    void onSnapStepChanged(double value);
+
+    /**
+     * @brief Slot for undo action
+     */
+    void onUndo();
+
+    /**
+     * @brief Slot for redo action
+     */
+    void onRedo();
+
+    /**
+     * @brief Slot for mouse pressed
+     * @param event Mouse event
+     */
+    void OnMousePressed(QMouseEvent* event);
+
+    /**
+     * @brief Slot for mouse moved
+     * @param event Mouse event
+     */
+    void OnMouseMoved(QMouseEvent* event);
+
+    /**
+     * @brief Slot for mouse released
+     * @param event Mouse event
+     */
+    void OnMouseReleased(QMouseEvent* event);
+
+    /**
+     * @brief Convert mouse position to 3D point
+     * @param event Mouse event
+     * @return 3D point
+     */
+    Eigen::Vector3d MouseTo3DPoint(QMouseEvent* event) const;
+
 private:
     /**
      * @brief Initialize the UI components
@@ -106,6 +172,11 @@ private:
      * @brief Create the menu bar
      */
     void CreateMenuBar();
+
+    /**
+     * @brief Create the toolbar
+     */
+    void CreateToolbar();
 
     /**
      * @brief Create the status bar
@@ -153,6 +224,18 @@ private:
 
     // Import service
     std::unique_ptr<ImportService> importService_;
+
+    // Interaction services
+    std::unique_ptr<CommandManager> commandManager_;
+    std::unique_ptr<SelectionService> selectionService_;
+    std::unique_ptr<TransformService> transformService_;
+    std::unique_ptr<InteractionStateMachine> interactionStateMachine_;
+    std::unique_ptr<DragInteractionHandler> dragHandler_;
+
+    // Interaction menu actions
+    QAction* moveModeAction_ = nullptr;
+    QAction* undoAction_ = nullptr;
+    QAction* redoAction_ = nullptr;
 };
 
 #endif // MAIN_WINDOW_H

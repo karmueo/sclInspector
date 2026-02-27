@@ -26,6 +26,7 @@
 #include <vtkPoints.h>
 #include <vtkPolyData.h>
 #include <vtkGenericOpenGLRenderWindow.h>
+#include <vtkMatrix4x4.h>
 
 #include <iostream>
 
@@ -54,6 +55,11 @@ bool Viewer3D::RenderCadEntity(const CadEntity& entity)
         }
 
         auto actor = CreateActorFromPolyData(polydata);
+
+        // Generate entity ID based on pointer
+        std::string entityId = "entity-" + std::to_string(reinterpret_cast<uint64_t>(actor.GetPointer()));
+        actorMap_[entityId] = actor.GetPointer();
+
         actors_.push_back(actor);
         renderer_->AddActor(actor);
 
@@ -77,6 +83,10 @@ bool Viewer3D::RenderPointCloud(const PointCloudEntity& entity)
         actor->GetProperty()->SetPointSize(2);
         actor->GetProperty()->SetColor(0.0, 1.0, 0.0);  // Green points
         actor->GetProperty()->SetRepresentationToPoints();
+
+        // Generate entity ID based on pointer
+        std::string entityId = "entity-" + std::to_string(reinterpret_cast<uint64_t>(actor.GetPointer()));
+        actorMap_[entityId] = actor.GetPointer();
 
         actors_.push_back(actor);
         renderer_->AddActor(actor);
@@ -104,6 +114,7 @@ void Viewer3D::Clear()
         renderer_->RemoveActor(actor);
     }
     actors_.clear();
+    actorMap_.clear();
 }
 
 void Viewer3D::ResetCamera()
@@ -131,6 +142,33 @@ void Viewer3D::SetWireframe(bool wireframe)
 int Viewer3D::GetActorCount() const
 {
     return static_cast<int>(actors_.size());
+}
+
+void Viewer3D::UpdateActorTransform(vtkActor* actor, const Eigen::Matrix4d& transform)
+{
+    if (!actor) {
+        return;
+    }
+
+    // Convert Eigen matrix to VTK matrix
+    vtkSmartPointer<vtkMatrix4x4> vtkMatrix = vtkSmartPointer<vtkMatrix4x4>::New();
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            vtkMatrix->SetElement(i, j, transform(i, j));
+        }
+    }
+
+    actor->SetUserMatrix(vtkMatrix);
+    renderWindow_->Render();
+}
+
+vtkActor* Viewer3D::GetActorById(const std::string& entityId) const
+{
+    auto it = actorMap_.find(entityId);
+    if (it != actorMap_.end()) {
+        return it->second;
+    }
+    return nullptr;
 }
 
 // Helper function to recursively iterate through shape and extract faces

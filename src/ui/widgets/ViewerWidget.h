@@ -7,11 +7,17 @@
 #define VIEWER_WIDGET_H
 
 #include <QWidget>
+#include <QMouseEvent>
 #include <memory>
+#include <string>
+#include <Eigen/Dense>
 
 // VTK includes
 #include <vtkSmartPointer.h>
 #include <vtkRenderer.h>
+#include <vtkRenderWindowInteractor.h>
+#include <vtkPropPicker.h>
+#include <vtkWorldPointPicker.h>
 
 // Forward declarations
 class Viewer3D;
@@ -87,6 +93,36 @@ public:
      */
     vtkSmartPointer<vtkRenderer> GetRenderer() const;
 
+    /**
+     * @brief Pick an actor at screen coordinates
+     * @param x Screen X coordinate
+     * @param y Screen Y coordinate
+     * @return Pointer to picked actor, nullptr if none
+     */
+    vtkActor* PickActor(int x, int y);
+
+    /**
+     * @brief Get world position from screen coordinates
+     * @param x Screen X coordinate
+     * @param y Screen Y coordinate
+     * @param worldPos Output world position
+     * @return true if successful
+     */
+    bool GetWorldPosition(int x, int y, double worldPos[3]);
+
+    /**
+     * @brief Enable or disable the interactor
+     * @param enabled True to enable camera controls
+     */
+    void SetInteractorEnabled(bool enabled);
+
+    /**
+     * @brief Update actor transform by entity ID
+     * @param entityId Entity ID
+     * @param transform Transform matrix
+     */
+    void UpdateActorTransform(const std::string& entityId, const Eigen::Matrix4d& transform);
+
 signals:
     /**
      * @brief Signal emitted when rendering is complete
@@ -100,6 +136,43 @@ signals:
      */
     void Error(const QString& errorMessage);
 
+    /**
+     * @brief Signal emitted when mouse is pressed
+     * @param event Mouse event
+     */
+    void MousePressed(QMouseEvent* event);
+
+    /**
+     * @brief Signal emitted when mouse is moved
+     * @param event Mouse event
+     */
+    void MouseMoved(QMouseEvent* event);
+
+    /**
+     * @brief Signal emitted when mouse is released
+     * @param event Mouse event
+     */
+    void MouseReleased(QMouseEvent* event);
+
+protected:
+    /**
+     * @brief Mouse press event handler
+     * @param event Mouse event
+     */
+    void mousePressEvent(QMouseEvent* event) override;
+
+    /**
+     * @brief Mouse move event handler
+     * @param event Mouse event
+     */
+    void mouseMoveEvent(QMouseEvent* event) override;
+
+    /**
+     * @brief Mouse release event handler
+     * @param event Mouse event
+     */
+    void mouseReleaseEvent(QMouseEvent* event) override;
+
 private:
     /**
      * @brief Initialize the widget
@@ -108,6 +181,13 @@ private:
 
     // 3D viewer
     std::unique_ptr<Viewer3D> viewer_;
+
+    // VTK interactor
+    vtkRenderWindowInteractor* interactor_ = nullptr;
+
+    // Pickers
+    vtkSmartPointer<vtkPropPicker> propPicker_;
+    vtkSmartPointer<vtkWorldPointPicker> worldPicker_;
 };
 
 #endif // VIEWER_WIDGET_H
