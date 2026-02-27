@@ -20,6 +20,7 @@
 #include <vtkCellArray.h>
 #include <vtkPolyData.h>
 #include <vtkGenericOpenGLRenderWindow.h>
+#include <vtkAxesActor.h>
 
 // Forward declarations
 class CadEntity;
@@ -117,6 +118,18 @@ public:
      */
     vtkActor* GetActorById(const std::string& entityId) const;
 
+    /**
+     * @brief Show/hide axes
+     * @param visible True to show axes
+     */
+    void SetAxesVisible(bool visible);
+
+    /**
+     * @brief Check if axes are visible
+     * @return True if axes are visible
+     */
+    bool IsAxesVisible() const;
+
 private:
     /**
      * @brief Convert OCCT shape to VTK polydata
@@ -144,7 +157,9 @@ private:
     vtkSmartPointer<vtkGenericOpenGLRenderWindow> renderWindow_;
     std::vector<vtkSmartPointer<vtkActor>> actors_;
     std::unordered_map<std::string, vtkActor*> actorMap_;  ///< Map entity ID to actor
+    vtkSmartPointer<vtkAxesActor> axesActor_;  ///< Axes actor for coordinate system
     bool wireframeMode_ = false;
+    bool axesVisible_ = true;
 };
 
 #endif // VIEWER_3D_H

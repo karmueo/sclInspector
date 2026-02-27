@@ -27,6 +27,9 @@
 #include <vtkPolyData.h>
 #include <vtkGenericOpenGLRenderWindow.h>
 #include <vtkMatrix4x4.h>
+#include <vtkAxesActor.h>
+#include <vtkTextProperty.h>
+#include <vtkCaptionActor2D.h>
 
 #include <iostream>
 
@@ -41,6 +44,21 @@ Viewer3D::Viewer3D()
     renderWindow_->SetSize(800, 600);
     renderWindow_->SetPosition(100, 100);
     renderWindow_->SetWindowName("sclInspector 3D Viewer");
+
+    // Create axes actor
+    axesActor_ = vtkSmartPointer<vtkAxesActor>::New();
+    axesActor_->SetTotalLength(50.0, 50.0, 50.0);  // Length of X, Y, Z axes
+    axesActor_->SetAxisLabels(1);  // Show labels
+
+    // Position axes in bottom-right corner of viewport
+    // Viewport coordinates: (0,0) is bottom-left, (1,1) is top-right
+    double viewportPos[3] = {0.95, 0.05, 0.0};  // x, y, z
+    axesActor_->SetPosition(viewportPos);
+
+    // Set picker to make sure it doesn't interfere with objects
+    axesActor_->PickableOff();
+
+    renderer_->AddActor(axesActor_);
 }
 
 Viewer3D::~Viewer3D() = default;
@@ -169,6 +187,20 @@ vtkActor* Viewer3D::GetActorById(const std::string& entityId) const
         return it->second;
     }
     return nullptr;
+}
+
+void Viewer3D::SetAxesVisible(bool visible)
+{
+    axesVisible_ = visible;
+    if (axesActor_) {
+        axesActor_->SetVisibility(visible ? 1 : 0);
+        renderWindow_->Render();
+    }
+}
+
+bool Viewer3D::IsAxesVisible() const
+{
+    return axesVisible_;
 }
 
 // Helper function to recursively iterate through shape and extract faces

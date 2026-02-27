@@ -202,3 +202,10 @@ void ViewerWidget::UpdateActorTransform(const std::string& entityId, const Eigen
         viewer_->UpdateActorTransform(actor, transform);
     }
 }
+
+void ViewerWidget::SetAxesVisible(bool visible)
+{
+    if (viewer_) {
+        viewer_->SetAxesVisible(visible);
+    }
+}

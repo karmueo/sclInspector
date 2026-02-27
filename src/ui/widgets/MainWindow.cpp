@@ -131,6 +131,18 @@ void MainWindow::CreateMenuBar()
     connect(wireframeAction_, &QAction::toggled, this, &MainWindow::onWireframeToggled);
     viewMenu->addAction(wireframeAction_);
 
+    // Axes toggle
+    QAction* axesAction = new QAction(tr("&Axes"), this);
+    axesAction->setCheckable(true);
+    axesAction->setChecked(true);
+    axesAction->setShortcut(QKeySequence(tr("Ctrl+A")));
+    axesAction->setStatusTip(tr("Toggle axes display (Ctrl+A)"));
+    connect(axesAction, &QAction::toggled, this, [this](bool checked) {
+        viewerWidget_->SetAxesVisible(checked);
+        statusBar_->showMessage(checked ? tr("Axes: ON") : tr("Axes: OFF"));
+    });
+    viewMenu->addAction(axesAction);
+
     // Edit menu (for undo/redo)
     QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
 

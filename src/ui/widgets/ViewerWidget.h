@@ -123,6 +123,12 @@ public:
      */
     void UpdateActorTransform(const std::string& entityId, const Eigen::Matrix4d& transform);
 
+    /**
+     * @brief Show/hide axes
+     * @param visible True to show axes
+     */
+    void SetAxesVisible(bool visible);
+
 signals:
     /**
      * @brief Signal emitted when rendering is complete
